@@ -18,7 +18,7 @@ async def execute_statement(
     schema: Optional[str] = None,
     parameters: Optional[Dict[str, Any]] = None,
     row_limit: int = 10000,
-    byte_limit: int = 100000000,  # 100MB
+    byte_limit: int = 26214400,  # 25MB (Databricks max)
 ) -> Dict[str, Any]:
     """
     Execute a SQL statement.
@@ -57,7 +57,7 @@ async def execute_statement(
     if parameters:
         request_data["parameters"] = parameters
         
-    return make_api_request("POST", "/api/2.0/sql/statements/execute", data=request_data)
+    return make_api_request("POST", "/api/2.0/sql/statements", data=request_data)
 
 
 async def execute_and_wait(
@@ -162,4 +162,50 @@ async def cancel_statement(statement_id: str) -> Dict[str, Any]:
         DatabricksAPIError: If the API request fails
     """
     logger.info(f"Cancelling SQL statement: {statement_id}")
-    return make_api_request("POST", f"/api/2.0/sql/statements/{statement_id}/cancel", data={}) 
+    return make_api_request("POST", f"/api/2.0/sql/statements/{statement_id}/cancel", data={})
+
+
+async def list_sql_warehouses() -> Dict[str, Any]:
+    """
+    List all SQL warehouses.
+    
+    Returns:
+        Response containing list of SQL warehouses
+        
+    Raises:
+        DatabricksAPIError: If the API request fails
+    """
+    logger.info("Listing SQL warehouses")
+    return make_api_request("GET", "/api/2.0/sql/warehouses")
+
+
+def format_sql_results(response: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Format SQL query results into a readable structure.
+    
+    Args:
+        response: Raw API response from statement execution
+        
+    Returns:
+        Formatted result with columns and rows
+    """
+    status = response.get("status", {}).get("state", "UNKNOWN")
+    if status != "SUCCEEDED":
+        return {"status": status, "error": response.get("status", {}).get("error", {})}
+
+    manifest = response.get("manifest", {})
+    schema = manifest.get("schema", {})
+    columns = [col.get("name") for col in schema.get("columns", [])]
+
+    result = response.get("result", {})
+    data_array = result.get("data_array", [])
+    row_count = result.get("row_count", 0)
+
+    rows = [dict(zip(columns, row)) for row in data_array]
+
+    return {
+        "status": status,
+        "row_count": row_count,
+        "columns": columns,
+        "rows": rows,
+    }

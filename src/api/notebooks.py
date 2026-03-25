@@ -146,6 +146,29 @@ async def create_directory(path: str) -> Dict[str, Any]:
     return make_api_request("POST", "/api/2.0/workspace/mkdirs", data={"path": path})
 
 
+async def move_notebook(source_path: str, destination_path: str, overwrite: bool = False) -> Dict[str, Any]:
+    """
+    Move or rename a notebook or directory in the workspace.
+
+    Args:
+        source_path: The current path of the notebook or directory.
+        destination_path: The target path (new name/location).
+        overwrite: If True, overwrite an existing item at the destination.
+
+    Returns:
+        Empty response on success.
+
+    Raises:
+        DatabricksAPIError: If the API request fails.
+    """
+    logger.info(f"Moving workspace item: {source_path!r} -> {destination_path!r}")
+    return make_api_request(
+        "POST",
+        "/api/2.0/workspace/move",
+        data={"source_path": source_path, "destination_path": destination_path, "overwrite": overwrite},
+    )
+
+
 def is_base64(content: str) -> bool:
     """
     Check if a string is already base64 encoded.

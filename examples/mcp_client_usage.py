@@ -29,73 +29,82 @@ async def connect_and_list_tools():
     
     # Define the environment variables the server needs
     env = os.environ.copy()
-    
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    env["PYTHONPATH"] = root
+
     # Create parameters for connecting to the server
-    params = StdioServerParameters(
-        command="pwsh",  # Use PowerShell
-        args=["-File", "./scripts/start_server.ps1"],  # Run the startup script
-        env=env  # Pass environment variables
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "src.server.databricks_mcp_server"],
+        env=env,
     )
     
     # Use the client to start the server and connect to it
     logger.info("Launching server process...")
     
-    async with stdio_client(params) as (recv, send):
+    async with stdio_client(server_params) as (recv, send):
         logger.info("Server launched, creating session...")
-        session = ClientSession(recv, send)
-        
-        logger.info("Initializing session...")
-        await session.initialize()
-        
-        # List available tools
-        tools_response = await session.list_tools()
-        tools = tools_response.tools
-        
-        print("\nAvailable Tools:")
-        print("================")
-        for tool in tools:
-            print(f"- {tool.name}: {tool.description}")
-        
-        # Let the user select a tool to run
-        if tools:
-            while True:
-                print("\nSelect a tool to run (or 'quit' to exit):")
-                for i, tool in enumerate(tools):
-                    print(f"{i+1}. {tool.name}")
-                
-                choice = input("Enter choice (number or name): ")
-                
-                if choice.lower() == 'quit':
-                    break
-                
-                # Find the selected tool
-                selected_tool = None
-                if choice.isdigit():
-                    idx = int(choice) - 1
-                    if 0 <= idx < len(tools):
-                        selected_tool = tools[idx]
-                else:
-                    for tool in tools:
-                        if tool.name == choice:
-                            selected_tool = tool
-                            break
-                
-                if not selected_tool:
-                    print("Invalid choice. Please try again.")
-                    continue
-                
-                # Call the selected tool
-                print(f"\nRunning tool: {selected_tool.name}")
-                print("Enter parameters as JSON (empty for no parameters):")
-                params_str = input("> ")
-                
-                try:
-                    params = json.loads(params_str) if params_str else {}
-                    result = await session.call_tool(selected_tool.name, params)
-                    print("\nResult:")
-                    print(json.dumps(result, indent=2))
-                except Exception as e:
-                    print(f"Error calling tool: {e}")
+        async with ClientSession(recv, send) as session:
+            logger.info("Initializing session...")
+            await session.initialize()
+
+            # List available tools
+            tools_response = await session.list_tools()
+            tools = tools_response.tools
+
+            print("\nAvailable Tools:")
+            print("================")
+            for tool in tools:
+                print(f"- {tool.name}: {tool.description}")
+
+            # Let the user select a tool to run
+            if tools:
+                while True:
+                    print("\nSelect a tool to run (or 'quit' to exit):")
+                    for i, tool in enumerate(tools):
+                        print(f"{i+1}. {tool.name}")
+
+                    choice = input("Enter choice (number or name): ")
+
+                    if choice.lower() == 'quit':
+                        break
+
+                    # Find the selected tool
+                    selected_tool = None
+                    if choice.isdigit():
+                        idx = int(choice) - 1
+                        if 0 <= idx < len(tools):
+                            selected_tool = tools[idx]
+                    else:
+                        for tool in tools:
+                            if tool.name == choice:
+                                selected_tool = tool
+                                break
+
+                    if not selected_tool:
+                        print("Invalid choice. Please try again.")
+                        continue
+
+                    # Call the selected tool
+                    print(f"\nRunning tool: {selected_tool.name}")
+                    print("Enter parameters as JSON (empty for no parameters):")
+                    params_str = input("> ")
+
+                    try:
+                        tool_params = json.loads(params_str) if params_str else {}
+                        result = await session.call_tool(selected_tool.name, tool_params)
+                        print("\nResult:")
+                        for content in result.content:
+                            try:
+                                outer = json.loads(content.text)
+                                # Server returns [{"text": json.dumps(data)}]; unwrap extra layer.
+                                if isinstance(outer, dict) and "text" in outer:
+                                    outer = json.loads(outer["text"])
+                                print(json.dumps(outer, indent=2))
+                            except (json.JSONDecodeError, AttributeError):
+                                print(content)
+                    except Exception as e:
+                        print(f"Error calling tool: {e}")
 
 
 async def main():
