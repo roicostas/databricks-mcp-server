@@ -2,17 +2,20 @@
 Configuration settings for the Databricks MCP server.
 """
 
+import logging
 import os
 from typing import Any, Dict, Optional
+
+_logger = logging.getLogger(__name__)
 
 # Import dotenv if available, but don't require it
 try:
     from dotenv import load_dotenv
     # Load .env file if it exists
     load_dotenv()
-    print("Successfully loaded dotenv")
+    _logger.debug("Successfully loaded dotenv")
 except ImportError:
-    print("WARNING: python-dotenv not found, environment variables must be set manually")
+    _logger.warning("python-dotenv not found, environment variables must be set manually")
     # We'll just rely on OS environment variables being set manually
 
 from pydantic import field_validator
@@ -28,6 +31,7 @@ class Settings(BaseSettings):
     # Databricks API configuration
     DATABRICKS_HOST: str = os.environ.get("DATABRICKS_HOST", "https://example.databricks.net")
     DATABRICKS_TOKEN: str = os.environ.get("DATABRICKS_TOKEN", "dapi_token_placeholder")
+    DATABRICKS_SQL_WAREHOUSE_ID: str = os.environ.get("DATABRICKS_SQL_WAREHOUSE_ID", "")
 
     # Server configuration
     SERVER_HOST: str = os.environ.get("SERVER_HOST", "0.0.0.0") 

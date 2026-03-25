@@ -1,5 +1,12 @@
 #!/bin/bash
 
+# Load .env file if it exists
+if [ -f ".env" ]; then
+    set -a
+    source .env
+    set +a
+fi
+
 # Check if the virtual environment exists
 if [ ! -d ".venv" ]; then
     echo "Virtual environment not found. Please create it first:"
@@ -27,6 +34,6 @@ if [ -n "$DATABRICKS_HOST" ]; then
     echo "Databricks Host: $DATABRICKS_HOST"
 fi
 
-uv run src.server.databricks_mcp_server
+python -m src.server.databricks_mcp_server
 
 echo "Server stopped at $(date)" 
