@@ -22,7 +22,7 @@ async def test_list_clusters():
     logger.info("Testing list_clusters tool")
     server = DatabricksMCPServer()
     
-    result = await server.call_tool("list_clusters", {"params": {}})
+    result, _meta = await server.call_tool("list_clusters", {"params": {}})
     
     # Check if result is valid
     assert isinstance(result, List), "Result should be a List"
@@ -30,14 +30,10 @@ async def test_list_clusters():
     assert hasattr(result[0], 'text'), "Result item should have 'text' attribute"
     
     # Parse the JSON data
-    text = result[0].text
-    data = json.loads(text)
+    data = json.loads(result[0].text)
     
-    assert 'text' in data, "Result should contain 'text' field"
-    inner_data = json.loads(data['text'])
-    
-    assert 'clusters' in inner_data, "Result should contain 'clusters' field"
-    logger.info(f"Found {len(inner_data['clusters'])} clusters")
+    assert 'clusters' in data, "Result should contain 'clusters' field"
+    logger.info(f"Found {len(data['clusters'])} clusters")
     
     return True
 
@@ -47,7 +43,7 @@ async def test_list_notebooks():
     logger.info("Testing list_notebooks tool")
     server = DatabricksMCPServer()
     
-    result = await server.call_tool("list_notebooks", {"params": {"path": "/"}})
+    result, _meta = await server.call_tool("list_notebooks", {"params": {"path": "/"}})
     
     # Check if result is valid
     assert isinstance(result, List), "Result should be a List"
@@ -55,14 +51,10 @@ async def test_list_notebooks():
     assert hasattr(result[0], 'text'), "Result item should have 'text' attribute"
     
     # Parse the JSON data
-    text = result[0].text
-    data = json.loads(text)
+    data = json.loads(result[0].text)
     
-    assert 'text' in data, "Result should contain 'text' field"
-    inner_data = json.loads(data['text'])
-    
-    assert 'objects' in inner_data, "Result should contain 'objects' field"
-    logger.info(f"Found {len(inner_data['objects'])} objects")
+    assert 'objects' in data, "Result should contain 'objects' field"
+    logger.info(f"Found {len(data['objects'])} objects")
     
     return True
 
@@ -72,7 +64,7 @@ async def test_list_jobs():
     logger.info("Testing list_jobs tool")
     server = DatabricksMCPServer()
     
-    result = await server.call_tool("list_jobs", {"params": {}})
+    result, _meta = await server.call_tool("list_jobs", {"params": {}})
     
     # Check if result is valid
     assert isinstance(result, List), "Result should be a List"
@@ -80,14 +72,10 @@ async def test_list_jobs():
     assert hasattr(result[0], 'text'), "Result item should have 'text' attribute"
     
     # Parse the JSON data
-    text = result[0].text
-    data = json.loads(text)
+    data = json.loads(result[0].text)
     
-    assert 'text' in data, "Result should contain 'text' field"
-    inner_data = json.loads(data['text'])
-    
-    assert 'jobs' in inner_data, "Result should contain 'jobs' field"
-    logger.info(f"Found {len(inner_data['jobs'])} jobs")
+    assert 'jobs' in data, "Result should contain 'jobs' field"
+    logger.info(f"Found {len(data['jobs'])} jobs")
     
     return True
 
@@ -97,7 +85,7 @@ async def test_list_files():
     logger.info("Testing list_files tool")
     server = DatabricksMCPServer()
     
-    result = await server.call_tool("list_files", {"params": {"dbfs_path": "/"}})
+    result, _meta = await server.call_tool("list_files", {"params": {"dbfs_path": "/"}})
     
     # Check if result is valid
     assert isinstance(result, List), "Result should be a List"
@@ -105,14 +93,10 @@ async def test_list_files():
     assert hasattr(result[0], 'text'), "Result item should have 'text' attribute"
     
     # Parse the JSON data
-    text = result[0].text
-    data = json.loads(text)
+    data = json.loads(result[0].text)
     
-    assert 'text' in data, "Result should contain 'text' field"
-    inner_data = json.loads(data['text'])
-    
-    assert 'files' in inner_data, "Result should contain 'files' field"
-    logger.info(f"Found {len(inner_data['files'])} files")
+    assert 'files' in data, "Result should contain 'files' field"
+    logger.info(f"Found {len(data['files'])} files")
     
     return True
 

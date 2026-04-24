@@ -9,7 +9,15 @@ from typing import Any, Dict, List, Optional, Union
 import requests
 from requests.exceptions import RequestException
 
-from src.core.config import get_api_headers, get_databricks_api_url
+from src.core.config import get_api_headers, get_databricks_api_url, settings
+
+
+def _scrub_token(text: str) -> str:
+    """Remove the Databricks token from a string to prevent credential leakage in logs."""
+    token = settings.DATABRICKS_TOKEN
+    if token and token != "dapi_token_placeholder" and token in text:
+        return text.replace(token, "***REDACTED***")
+    return text
 
 # Configure logging
 logging.basicConfig(
@@ -95,8 +103,12 @@ def make_api_request(
             except ValueError:
                 error_response = e.response.text
         
-        # Log the error
-        logger.error(f"API Error: {error_msg}", exc_info=True)
+        # Scrub any token that may have leaked into the error string via request reprs
+        error_msg = _scrub_token(str(error_msg))
+
+        # Log without exc_info to avoid serialising the PreparedRequest (which holds
+        # the Authorization header) into the log file
+        logger.error(f"API Error: {error_msg}")
         
         # Raise custom exception
         raise DatabricksAPIError(error_msg, status_code, error_response) from e

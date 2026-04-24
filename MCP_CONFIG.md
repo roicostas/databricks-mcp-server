@@ -77,9 +77,9 @@ Choose the scope that fits your needs:
   "servers": {
     "databricks": {
       "type": "stdio",
-      "command": "/home/<you>/tools/databricks-mcp-server/.venv/bin/python",
+      "command": "$HOME/tools/databricks-mcp-server/.venv/bin/python",
       "args": ["-m", "src.server.databricks_mcp_server"],
-      "cwd": "/home/<you>/tools/databricks-mcp-server",
+      "cwd": "$HOME/tools/databricks-mcp-server",
       "env": {
         "DATABRICKS_HOST": "https://<your-workspace>.azuredatabricks.net",
         "DATABRICKS_TOKEN": "<your-personal-access-token>"
@@ -172,6 +172,7 @@ If different projects need to target different Databricks workspaces, clone the 
 | `export_notebook` | Export a notebook (SOURCE / HTML / JUPYTER / DBC) |
 | `import_notebook` | Create or overwrite a notebook |
 | `move_notebook` | Move or rename a notebook |
+| `run_notebook` | Run a notebook on an existing shared cluster (Runs Submit API) |
 | `list_files` | List DBFS files |
 | `list_sql_warehouses` | List SQL warehouses |
 | `execute_sql` | Execute SQL and return results |

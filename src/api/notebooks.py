@@ -169,6 +169,47 @@ async def move_notebook(source_path: str, destination_path: str, overwrite: bool
     )
 
 
+async def run_notebook(
+    notebook_path: str,
+    existing_cluster_id: str,
+    parameters: Optional[Dict[str, str]] = None,
+    run_name: Optional[str] = None,
+    timeout_seconds: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    Run a notebook on an existing (shared) cluster using the Runs Submit API.
+
+    Args:
+        notebook_path: The workspace path of the notebook to run.
+        existing_cluster_id: The ID of the shared cluster to run the notebook on.
+        parameters: Optional key/value notebook parameters (base_parameters).
+        run_name: Optional display name for the run.
+        timeout_seconds: Optional timeout for the run in seconds.
+
+    Returns:
+        Response containing the run_id of the submitted run.
+
+    Raises:
+        DatabricksAPIError: If the API request fails.
+    """
+    logger.info(f"Running notebook '{notebook_path}' on cluster '{existing_cluster_id}'")
+
+    notebook_task: Dict[str, Any] = {"notebook_path": notebook_path}
+    if parameters:
+        notebook_task["base_parameters"] = parameters
+
+    payload: Dict[str, Any] = {
+        "existing_cluster_id": existing_cluster_id,
+        "notebook_task": notebook_task,
+    }
+    if run_name:
+        payload["run_name"] = run_name
+    if timeout_seconds is not None:
+        payload["timeout_seconds"] = timeout_seconds
+
+    return make_api_request("POST", "/api/2.1/jobs/runs/submit", data=payload)
+
+
 def is_base64(content: str) -> bool:
     """
     Check if a string is already base64 encoded.

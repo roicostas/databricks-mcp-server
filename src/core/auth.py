@@ -3,6 +3,7 @@ Authentication functionality for the Databricks MCP server.
 """
 
 import logging
+import os
 from typing import Dict, Optional
 
 from fastapi import Depends, HTTPException, Security, status
@@ -42,12 +43,18 @@ async def validate_api_key(api_key: Optional[str] = Security(API_KEY_HEADER)) ->
                 detail="Missing API key",
                 headers={"WWW-Authenticate": "ApiKey"},
             )
-            
-        # In a real scenario, you would validate against a secure storage
-        # For demo purposes, we'll just check against an environment variable
-        # NEVER do this in production - use a proper authentication system!
-        valid_keys = ["test-api-key"]  # Replace with actual implementation
-        
+
+        # Load valid keys from the environment — never hardcode credentials in source.
+        # Set MCP_API_KEYS as a comma-separated list of allowed keys.
+        valid_keys_env = os.environ.get("MCP_API_KEYS", "")
+        valid_keys = [k.strip() for k in valid_keys_env.split(",") if k.strip()]
+
+        if not valid_keys:
+            logger.error(
+                "MCP_API_KEYS environment variable is not set; "
+                "all API key authentication will be rejected."
+            )
+
         if api_key not in valid_keys:
             logger.warning("Authentication failed: Invalid API key")
             raise HTTPException(

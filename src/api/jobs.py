@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from src.core.config import settings
-from src.core.utils import DatabricksAPIError, make_api_request
+from src.core.utils import DatabricksAPIError, make_api_request, _scrub_token
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -299,14 +299,17 @@ async def get_spark_metrics(run_id: int) -> Dict[str, Any]:
 
     # List directory to find the file matching spark_context_id
     list_url = f"{host}/api/2.0/fs/files/{api_path}"
-    list_resp = requests.get(list_url, headers=headers, timeout=15)
-    if list_resp.status_code == 404:
-        raise DatabricksAPIError(
-            f"Event log directory not found: {base_dir}. "
-            "Ensure at least one run has completed with event logging enabled.",
-            404, {}
-        )
-    list_resp.raise_for_status()
+    try:
+        list_resp = requests.get(list_url, headers=headers, timeout=15)
+        if list_resp.status_code == 404:
+            raise DatabricksAPIError(
+                f"Event log directory not found: {base_dir}. "
+                "Ensure at least one run has completed with event logging enabled.",
+                404, {}
+            )
+        list_resp.raise_for_status()
+    except requests.RequestException as exc:
+        raise DatabricksAPIError(_scrub_token(str(exc))) from None
     files = list_resp.json().get("files", [])
 
     # Find the file whose name contains the spark_context_id
@@ -326,8 +329,11 @@ async def get_spark_metrics(run_id: int) -> Dict[str, Any]:
     log_path_api = log_file.get("path", "").lstrip("/")
     logger.info(f"Reading event log: {log_path_api}")
     download_url = f"{host}/api/2.0/fs/files/{log_path_api}"
-    dl_resp = requests.get(download_url, headers=headers, timeout=60)
-    dl_resp.raise_for_status()
+    try:
+        dl_resp = requests.get(download_url, headers=headers, timeout=60)
+        dl_resp.raise_for_status()
+    except requests.RequestException as exc:
+        raise DatabricksAPIError(_scrub_token(str(exc))) from None
     raw_log = dl_resp.text
 
     # --- 4. Parse the event log (newline-delimited JSON) -----------------------

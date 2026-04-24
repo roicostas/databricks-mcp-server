@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     # Version
     VERSION: str = VERSION
 
+    @field_validator("DATABRICKS_TOKEN")
+    def validate_databricks_token(cls, v: str) -> str:
+        """Reject the placeholder token so misconfigured servers fail fast."""
+        if v == "dapi_token_placeholder":
+            raise ValueError(
+                "DATABRICKS_TOKEN is not set. "
+                "Export the DATABRICKS_TOKEN environment variable before starting the server."
+            )
+        return v
+
     @field_validator("DATABRICKS_HOST")
     def validate_databricks_host(cls, v: str) -> str:
         """Validate Databricks host URL."""
